@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestión de Expedientes - Validación por Clave</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, system-ui, sans-serif; background-color: #f0f4f8; margin: 0; padding: 20px; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; }
+        
+        .container { background: #ffffff; width: 100%; max-width: 500px; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        
+        h2 { text-align: center; color: #1a365d; font-size: 1.1rem; margin-bottom: 20px; border-bottom: 2px solid #3182ce; padding-bottom: 10px; }
+        
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; font-weight: 600; color: #4a5568; font-size: 0.8rem; }
+        
+        input[type="text"], select, textarea { 
+            width: 100%; 
+            padding: 10px; 
+            border: 1.5px solid #cbd5e0; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            outline: none; 
+            background: white; 
+            transition: all 0.3s;
+        }
+        
+        /* Estilos de validación */
+        .valid { border-color: #48bb78 !important; background-color: #f0fff4 !important; }
+        .invalid { border-color: #f56565 !important; background-color: #fff5f5 !important; }
+
+        .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
+        
+        .btn-file { 
+            display: flex; align-items: center; justify-content: center; 
+            background: #f7fafc; border: 2px dashed #4299e1; 
+            padding: 8px; text-align: center; border-radius: 10px; 
+            cursor: pointer; color: #2b6cb0; font-size: 0.7rem; 
+            font-weight: bold; min-height: 55px;
+        }
+        
+        .btn-file.done { background: #c6f6d5; border-color: #38a169; color: #22543d; border-style: solid; }
+        input[type="file"] { display: none; }
+
+        #preview-box { display: none; width: 100%; background: #f8fafc; border-radius: 10px; padding: 10px; margin-bottom: 15px; border: 1px solid #e2e8f0; text-align: center; }
+        #preview-canvas { max-width: 100%; height: auto; border: 1px solid #cbd5e0; background: white; border-radius: 5px; }
+        
+        .btn-action { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 10px; font-size: 0.9rem; }
+        .btn-primary { background: #3182ce; color: white; }
+        .btn-danger { background: #fff; color: #e53e3e; border: 1.5px solid #feb2b2; }
+        
+        #drive-notice { display: none; background-color: #f0fdf4; border: 2px solid #22c55e; padding: 15px; border-radius: 10px; text-align: center; margin-top: 10px; }
+        .btn-drive { display: inline-block; background: #2b6cb0; color: white; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px; font-size: 0.85rem; }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            input[type="text"], select, textarea { font-size: 16px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Control de Expedientes</h2>
+    
+    <div class="form-group">
+        <label>ID Doctor Responsable:</label>
+        <select id="doctorSelect">
+            <option value="">-- Seleccionar ID --</option>
+            <option value="Inés Joséfina Hernández Santoyo|H001|https://drive.google.com/open?id=1C9kRUq-eVSHAQKMOBj-J0N3SorgDyVqk">IJHS</option>
+            <option value="Ana de los Dolores Calzada Calderón|C002|https://drive.google.com/open?id=1kWxvDNllAv9nVVtwEpN_YkfKxwKoETbk">ADCC</option>
+            <option value="Araceli Solano González|S003|https://drive.google.com/open?id=1yL0Zf81tvLRLzquvNxmwdZZ_VniTjpZ-">ASG</option>
+            <option value="Adrián Isael López Ruíz|L004|https://drive.google.com/open?id=1ed1Fa8axrGFDWsZowxN5XRVjnEcfyrat">AILR</option>
+            <option value="Angel Maldonado Frias|M005|https://drive.google.com/open?id=1fFQjkrgSzVk2i3433EDKyOEkRiNB9vay">AMF</option>
+            <option value="Braulio Garcia Amador|G006|https://drive.google.com/open?id=1AZj3D0hFPDuAxrmuX2oJvfXCK5i_rs71">BGA</option>
+            <option value="Cesar Pérez Alcaraz|P007|https://drive.google.com/open?id=1SlER0WrBsJA8wdX4F_WXyk5NT6z1HXUs">CPA</option>
+            <option value="Claudia Estela Garcia Mendez|G008|https://drive.google.com/open?id=1bobF18PDwMIfXUFkNwA1bNVfHhEUZTto">CEGM</option>
+            <option value="Edgar Guazo Saucedo|G009|https://drive.google.com/open?id=1i2nHpJ6jOam_2cmJLyYzuN66DMcprPmj">EGS</option>
+            <option value="Emma Selenia Hernadez|H010|https://drive.google.com/open?id=1LbJOoRJo2NDwBMCKkUc2-BFSggfO2ZbJ">ESH</option>
+            <option value="Alejandro Carrillo Casillas|C011|https://drive.google.com/open?id=1SyxQ54L26KQFhoHX_LWGdgj3vvLYayI7">ACC</option>
+            <option value="Anselmo Fernando Téllez Aréchiga|T012|https://drive.google.com/open?id=1OdP8JJLrd2LgyRmeU_-4f2L3m7HvbCDn">AFTA</option>
+            <option value="Carlos Enrique Gil Lara|G013|https://drive.google.com/open?id=1zgtjF5AMRyOD9k3SCPHBuAF4XIPqzzAM">CEGL</option>
+            <option value="Cristina Covarrubias Crispin|C014|https://drive.google.com/open?id=1nskV6CUeNKjkyacUm8fX7sXzbGWPdW_m">CCC</option>
+            <option value="Eneida de la Cruz Martínez|C015|https://drive.google.com/open?id=1yj7miweMeWzHox67eOO-fgKA5rSOz7cm">ECM</option>
+            <option value="Ernesto Alfonso Guardado Sanchez|G016|https://drive.google.com/open?id=1zFHwaSgEVj9Pyrz3zRwC_5aTNnzrBBU8">EAGS</option>
+            <option value="Francisco Torres Bueno|T017|https://drive.google.com/open?id=1sLoALV2J-zVFqOSE2IOh8A5wd1sPzb5G">FTB</option>
+            <option value="Isis Ivette Avalos Flores|A018|https://drive.google.com/open?id=1NscLf9no4G-UH7hrYnSWhaT72bLNx89u">IIAF</option>
+            <option value="Jenny Elizabeth Vejar Tirado|V019|https://drive.google.com/open?id=1cQIV0ZzYMj-mV4InbjGf8o27qWyAiNFl">JEVT</option>
+            <option value="Jesus Limonchi Gomez|L020|https://drive.google.com/open?id=1jTwntCCCVR_eTElkoi_Avs5gDFNA5cYa">JLG</option>
+            <option value="Jesus Octavio Romero Aguilar|R021|https://drive.google.com/open?id=1408Tl5bdgfMyOPmqICHJo8M38uQjmJd8">JORA</option>
+            <option value="Joiacim Pérez Martinez|P022|https://drive.google.com/open?id=1vM__Jb1Ag7W6vDEd_JYhSYnUtVvVer8u">JPM</option>
+            <option value="Jonathan Elías Jiménez Ávila|J023|https://drive.google.com/open?id=1VgyEZoEzsTY8AGDhSZO5aPXNt8danezq">JEJA</option>
+            <option value="Jorge Alberto Garcia Romero|G024|https://drive.google.com/open?id=1SaOeIdar_2MzN0qHuxsXFHU_1LtYF0La">JAGR</option>
+            <option value="Jorge Daniel Tapia Carrillo|T025|https://drive.google.com/open?id=11VLojLOy1U69GpkuMdnXgx3-v54hMWTl">JDTC</option>
+            <option value="Joyce Chin Salazar|C026|https://drive.google.com/open?id=1zYvYwav0vzlWzA4vju7muvGG8wJWj7oo">JCS</option>
+            <option value="Juan Francisco Orozco Guzmán|O027|https://drive.google.com/open?id=1NuQAX15ldFPkUyo-yxuBhoOT00mRNfpR">JFOG</option>
+            <option value="Juan Gilberto Madriz Villicaña|M028|https://drive.google.com/open?id=1U7lYHpQZRWeWa0iQVkDhCW5U7enOpm0J">JGMV</option>
+            <option value="Karla Lizeth Villalba Becerril|V029|https://drive.google.com/open?id=1JHJWIE35oM8_APGJ7iUteQcJYMBy9x6t">KLVB</option>
+            <option value="Lope Ivan Garciglia Estrada|G030|https://drive.google.com/open?id=1ycj04jrAibSUR2KtQNUO66sfHFRhP5o4">LIGE</option>
+            <option value="Luz Ludivina Elizabeth Treviño|T031|https://drive.google.com/open?id=1qu27ZyvL8w71-a0fY0I8_JmvlVWRX6EI">LLET</option>
+            <option value="Luz Yanira Oliva Hernandez|O032|https://drive.google.com/open?id=1xyPQKBxUETiNr1hZ8_GnB6Qzf4ziD-WX">LYOH</option>
+            <option value="Manuel Alejandro Garcia Rodriguez|G033|https://drive.google.com/open?id=1QR1gasBZ0THwmbvu6PjnmqyrwRbUNhOC">MAGR</option>
+            <option value="María Fernanda del Rio Valadez|R034|https://drive.google.com/open?id=1WLLGWFrvuYIgPyRxX5l2VrzAArpucKPg">MFRV</option>
+            <option value="Martha Patricia Robles seguros|R035|https://drive.google.com/open?id=1VqVOUP4jD6HD1Ku_6BZEUG9LNqY0YEkN">MPRS</option>
+            <option value="Paloma Casandra Garcia Bermudez|G036|https://drive.google.com/open?id=1yoUGf6QjalzgbpHaMuQrv786NJl4szcP">PCGB</option>
+            <option value="Pamela Gabriela Escobar Mora|E037|https://drive.google.com/open?id=1V1cxMp_n6vm5LvqTaDy97T0HC5QKxZ-t">PGEM</option>
+            <option value="Pedro Antonio Campos Rosado|C038|https://drive.google.com/open?id=1b2Eq4MASle1pZOlEVE-VzlVqj7ntFQzy">PACR</option>
+            <option value="Pedro Treviño Puente|T039|https://drive.google.com/open?id=1aAesbG_-ZLXOqQko2WzOfWOJBT-9MFqC">PTPR</option>
+            <option value="Rene Gil Adame|G040|https://drive.google.com/open?id=1KpwLtNdn_H88j9YViudL62HG6o4W8QDK">RGA</option>
+            <option value="Ricardo Antonio Hernández Vázquez|H041|https://drive.google.com/open?id=1zDkuKg17Gem-Db_YBOzi3VefRyaEeIfP">RAHV</option>
+            <option value="Ricardo López Alcázar|L042|https://drive.google.com/open?id=1sEZ-vhWhaVZYiH4A3DCfUjJe4laHFeMX">RLA</option>
+            <option value="Roberto Lachica Lugo|L043|https://drive.google.com/open?id=1AbsmrGcYhXg7UMpYdxk3qKuaefcVhP1c">RLL</option>
+            <option value="Sandra Santos Salmerón|S044|https://drive.google.com/open?id=1Lw71hQ4XYjZtbiKpB6vw_131sohRevC0">SSS</option>
+            <option value="Sergio Antonio Cabrera Atayde|C045|https://drive.google.com/open?id=1xFLRkRWhWL3bZDuxxpYKklc6gdYxZcte">SACA</option>
+            <option value="Valeria Ramirez Robles|R046|https://drive.google.com/open?id=1Vyx487Rhuf4r_x5kH2ydhiiqTizBzP9j">VRR</option>
+            <option value="Victor Luis López Guzmán|L047|https://drive.google.com/open?id=10raAejTqsIRtIgpmgP-syX72vafGxpQi">VLLG</option>
+            <option value="Víctor Manuel Martínez Herrera|M048|https://drive.google.com/open?id=1Pt4g77dgrX46GvZDaymz_XXRM6DoByCU">VMMH</option>
+            <option value="Virginia Cuevas Campos|C049|https://drive.google.com/open?id=1dLgp4dJlp4Bnk7em6RlFEUKcY120gZOZ">VCC</option>
+            <option value="Xiomara Díaz Martín|D050|https://drive.google.com/open?id=1oXQs_YIcUzBqaMG7-QVCPZcObWiqR7Wd">XDM</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Clave de Seguridad:</label>
+        <input type="text" id="claveSeguridad" placeholder="Escribe tu clave..." oninput="verificarClave()">
+    </div>
+
+    <div class="form-group">
+        <label>Folio:</label>
+        <input type="text" id="folio" placeholder="Ej: HEX099881">
+    </div>
+
+    <div class="form-group">
+        <label>Paciente:</label>
+        <input type="text" id="nombre" placeholder="Nombre completo">
+    </div>
+
+    <div class="form-group">
+        <label>Comentarios Adicionales (Opcional):</label>
+        <textarea id="comentarios" rows="2" placeholder="Notas adicionales..."></textarea>
+    </div>
+
+    <div class="upload-row">
+        <label for="f1" class="btn-file" id="l1">📸 Foto 1</label>
+        <input type="file" id="f1" accept="image/*" capture="environment">
+        
+        <label for="f2" class="btn-file" id="l2">📸 Foto 2</label>
+        <input type="file" id="f2" accept="image/*" capture="environment">
+    </div>
+
+    <div id="preview-box">
+        <canvas id="preview-canvas"></canvas>
+    </div>
+
+    <button id="btnPdf" class="btn-action btn-primary">GENERAR Y DESCARGAR PDF</button>
+    <button id="btnClear" class="btn-action btn-danger">BORRAR FORMULARIO</button>
+
+    <div id="drive-notice">
+        <p><strong>✅ PDF DESCARGADO</strong></p>
+        <a id="linkDrive" href="#" target="_blank" class="btn-drive">🚀 SUBIR A DRIVE</a>
+    </div>
+</div>
+
+<script>
+    const { jsPDF } = window.jspdf;
+    let data1 = null, data2 = null;
+
+    // Función para verificar la clave en tiempo real
+    function verificarClave() {
+        const docSelect = document.getElementById('doctorSelect');
+        const inputClave = document.getElementById('claveSeguridad');
+        const claveIngresada = inputClave.value.trim().toUpperCase();
+        
+        if (!docSelect.value) {
+            inputClave.classList.remove('valid', 'invalid');
+            return;
+        }
+
+        const [nombre, claveCorrecta] = docSelect.value.split('|');
+        
+        if (claveIngresada === "") {
+            inputClave.classList.remove('valid', 'invalid');
+        } else if (claveIngresada === claveCorrecta) {
+            inputClave.classList.add('valid');
+            inputClave.classList.remove('invalid');
+        } else {
+            inputClave.classList.add('invalid');
+            inputClave.classList.remove('valid');
+        }
+    }
+
+    async function processAndPreview(file, pos) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const MAX_W = 900;
+                    const scale = MAX_W / img.width;
+                    canvas.width = MAX_W;
+                    canvas.height = img.height * scale;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const base64 = canvas.toDataURL('image/jpeg', 0.75);
+                    if(pos === 1) data1 = base64; else data2 = base64;
+                    updatePreviewCanvas();
+                    resolve();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function updatePreviewCanvas() {
+        const select = document.getElementById('doctorSelect');
+        const fol = document.getElementById('folio').value.toUpperCase();
+        const idText = select.options[select.selectedIndex].text;
+        
+        if (!data1 && !data2) return;
+        const canvas = document.getElementById('preview-canvas');
+        const ctx = canvas.getContext('2d');
+        document.getElementById('preview-box').style.display = 'block';
+
+        canvas.width = 400; canvas.height = 500;
+        ctx.fillStyle = "white"; ctx.fillRect(0,0,400,500);
+        ctx.fillStyle = "black"; ctx.textAlign = "center";
+        ctx.font = "bold 20px Arial"; ctx.fillText(fol || "FOLIO", 200, 40);
+        ctx.font = "12px Arial"; ctx.fillText("ID DR: " + idText, 200, 70);
+
+        if (data1) {
+            const img1 = new Image(); img1.src = data1;
+            img1.onload = () => ctx.drawImage(img1, 20, 100, 170, 130);
+        }
+        if (data2) {
+            const img2 = new Image(); img2.src = data2;
+            img2.onload = () => ctx.drawImage(img2, 210, 100, 170, 130);
+        }
+    }
+
+    document.getElementById('f1').onchange = e => processAndPreview(e.target.files[0], 1).then(() => {
+        document.getElementById('l1').innerText = "✅ Foto 1";
+        document.getElementById('l1').classList.add('done');
+    });
+    document.getElementById('f2').onchange = e => processAndPreview(e.target.files[0], 2).then(() => {
+        document.getElementById('l2').innerText = "✅ Foto 2";
+        document.getElementById('l2').classList.add('done');
+    });
+
+    document.getElementById('btnClear').onclick = () => { if(confirm("¿Borrar todo?")) window.location.reload(); };
+
+    document.getElementById('btnPdf').onclick = async () => {
+        const docSelect = document.getElementById('doctorSelect');
+        const val = docSelect.value;
+        const claveIngresada = document.getElementById('claveSeguridad').value.trim().toUpperCase();
+        const fol = document.getElementById('folio').value.trim().toUpperCase();
+        const nom = document.getElementById('nombre').value.trim().toUpperCase();
+        const com = document.getElementById('comentarios').value.trim();
+
+        if (!val || !claveIngresada || !fol || !nom || !data1 || !data2) {
+            alert("⚠️ Por favor completa todos los campos.");
+            return;
+        }
+
+        const [fullName, claveCorrecta, driveLink] = val.split('|');
+        const doctorID = docSelect.options[docSelect.selectedIndex].text;
+
+        if (claveIngresada !== claveCorrecta) {
+            alert("❌ ERROR: La clave ingresada no es correcta.");
+            return;
+        }
+
+        const pdf = new jsPDF();
+        pdf.setFont("helvetica", "bold"); pdf.setFontSize(22);
+        pdf.text(fol, 105, 20, { align: 'center' });
+        
+        pdf.setFontSize(14);
+        pdf.text(`PACIENTE: ${nom}`, 105, 32, { align: 'center' });
+        pdf.text(`DOCTOR: ${fullName} (${doctorID})`, 105, 40, { align: 'center' });
+        
+        let yImg = 55;
+        if(com) {
+            pdf.setFont("helvetica", "italic"); pdf.setFontSize(11);
+            const lines = pdf.splitTextToSize("Notas: " + com, 170);
+            pdf.text(lines, 105, 50, { align: 'center' });
+            yImg = 65;
+        }
+
+        pdf.addImage(data1, 'JPEG', 15, yImg, 85, 65);
+        pdf.addImage(data2, 'JPEG', 110, yImg, 85, 65);
+        
+        // Guardar con Folio y Nombre
+        pdf.save(`${fol}_${nom}.pdf`);
+        document.getElementById('linkDrive').href = driveLink;
+        document.getElementById('drive-notice').style.display = 'block';
+    };
+</script>
+</body>
+</html>
+
